@@ -7,37 +7,53 @@ const documents = [
   { id: 4, name: "Leave Policy.pdf", type: "PDF", department: "HR" },
 ];
 
-function App(){
-  const [searchText , setSearchText] = useState("");
+function App() {
+  const [searchText, setSearchText] = useState("");
+  const [selected, setSelectedDepartment] = useState("All");
 
-  const filteredDocuments = documents.filter((doc) => 
-    doc.name.toLowerCase().includes(searchText.toLowerCase())
-  );
+  const filteredDocuments = documents.filter((doc) => {
+    const matchesSearch = doc.name
+      .toLowerCase()
+      .includes(searchText.toLowerCase());
+    const matchesDept =
+      selectedDept === "All" || doc.department === selectedDept;
+    return matchesSearch && matchesDept;
+  });
 
   return (
     <div>
       <h1>Document Portal</h1>
 
-      <input>
-        type = "text"
-        placeholder = "search document..."
-        value = {searchText}
-        onChange = {(e) => setSearchText(e.target.value)}
-      </input>
+      <input
+        type="text"
+        placeholder="search document..."
+        value={searchText}
+        onChange={(e) => setSearchText(e.target.value)}
+      />
+
+      <select
+        value={selectedDept}
+        onChange={(e) => setSelectedDept(e.target.value)}
+      >
+        <option value="All">All</option>
+        <option value="HR">HR</option>
+        <option value="Finance">Finance</option>
+        <option value="Engineering">Engineering</option>
+      </select>
 
       {filteredDocuments.map((document) => (
-        <DocumentCard>
-          key = {document.id},
-          name = {document.name},
-          type = {document.type},
-          department = {document.department}
-        </DocumentCard>
+        <DocumentCard
+          key={document.id}
+          name={document.name}
+          type={document.type}
+          department={document.department}
+        />
       ))}
     </div>
   );
 }
 
-function DocumentCard({name , type, department}){
+function DocumentCard({ name, type, department }) {
   return (
     <div>
       <h3>{name}</h3>
@@ -55,11 +71,5 @@ function DocumentCard({name , type, department}){
 //     </div>
 //   );
 // }
-
-
-
-
-
-
 
 export default App;
