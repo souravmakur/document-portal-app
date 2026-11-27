@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
-const documents = [
+const initialDocuments = [
   { id: 1, name: "Employee Handbook.pdf", type: "PDF", department: "HR" },
   { id: 2, name: "Financial Report.xlsx", type: "Excel", department: "Finance" },
   { id: 3, name: "Project Plan.pdf", type: "PDF", department: "Engineering" },
@@ -8,8 +8,26 @@ const documents = [
 ];
 
 function App() {
+  const [documents, setDocuments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [searchText, setSearchText] = useState("");
-  const [selected, setSelectedDepartment] = useState("All");
+  const [selectedDept, setSelectedDept] = useState("All");
+
+  useEffect(() => {
+    async function loadDocuments() {
+      try {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        setDocuments(initialDocuments);
+      } catch (err) {
+        setError("Failed to load documents.");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadDocuments();
+  }, []);
 
   const filteredDocuments = documents.filter((doc) => {
     const matchesSearch = doc.name
@@ -41,14 +59,23 @@ function App() {
         <option value="Engineering">Engineering</option>
       </select>
 
-      {filteredDocuments.map((document) => (
-        <DocumentCard
-          key={document.id}
-          name={document.name}
-          type={document.type}
-          department={document.department}
-        />
-      ))}
+      {loading && <p>Loading documents...</p>}
+      {error && <p>{error}</p>}
+
+      {!loading &&
+        !error &&
+        filteredDocuments.map((document) => (
+          <DocumentCard
+            key={document.id}
+            name={document.name}
+            type={document.type}
+            department={document.department}
+          />
+        ))}
+
+      {!loading && !error && filteredDocuments.length === 0 && (
+        <p>No documents found.</p>
+      )}
     </div>
   );
 }
