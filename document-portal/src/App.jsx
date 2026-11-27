@@ -13,6 +13,9 @@ function App() {
   const [error, setError] = useState(null);
   const [searchText, setSearchText] = useState("");
   const [selectedDept, setSelectedDept] = useState("All");
+  const[docName , setDocName] = useState("");
+  const[docType , setDocType] = useState("PDF");
+  const[docDept, setDocDept] = useState("HR");
 
   useEffect(() => {
     async function loadDocuments() {
@@ -76,6 +79,35 @@ function App() {
       {!loading && !error && filteredDocuments.length === 0 && (
         <p>No documents found.</p>
       )}
+
+      <form onSubmit={handleAddDocument}>
+        <input
+          type="text"
+          placeholder="New document name..."
+          value={docName}
+          onChange={(e) => setDocName(e.target.value)}
+        />
+
+        <select
+          value={docType}
+          onChange={(e) => setDocType(e.target.value)}
+        >
+          <option value="PDF">PDF</option>
+          <option value="Excel">Excel</option>
+          <option value="Word">Word</option>
+        </select>
+
+        <select
+          value={docDept}
+          onChange={(e) => setDocDept(e.target.value)}
+        >
+          <option value="HR">HR</option>
+          <option value="Finance">Finance</option>
+          <option value="Engineering">Engineering</option>
+        </select>
+
+        <button type="submit">Add Document</button>
+      </form>
     </div>
   );
 }
@@ -99,4 +131,19 @@ function DocumentCard({ name, type, department }) {
 //   );
 // }
 
+function handleAddDocument(e) {
+  e.preventDefault();
+
+  if(!docName.trim()) return;
+
+  const newDoc = {
+    id: Date.now(),
+    name: docName.trim(),
+    type: docType,
+    department: docDept,
+  };
+
+  setDocuments([...documents, newDoc]);
+  setDocName("");
+}
 export default App;
