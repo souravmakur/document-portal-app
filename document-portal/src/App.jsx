@@ -17,6 +17,8 @@ function App() {
   const [docType, setDocType] = useState("PDF");
   const [docDept, setDocDept] = useState("HR");
   const [selectedDoc, setSelectedDoc] = useState(null);
+  const [editingId, setEditingId] = useState(null);
+  const [editingName, setEditingName] = useState("");
 
   useEffect(() => {
     async function loadDocuments() {
@@ -38,6 +40,13 @@ function App() {
 
     loadDocuments();
   }, []);
+
+  // Save updated documents to localStorage after initial loading finishes
+  useEffect(() => {
+    if (!loading) {
+      localStorage.setItem("documents", JSON.stringify(documents));
+    }
+  }, [documents, loading]);
 
   const filteredDocuments = documents.filter((doc) => {
     const matchesSearch = doc.name
@@ -86,6 +95,38 @@ function App() {
     if (selectedDoc && selectedDoc.id === id) {
       setSelectedDoc(null);
     }
+
+    // If the deleted document was being edited, exit edit mode
+    if (editingId === id) {
+      setEditingId(null);
+      setEditingName("");
+    }
+  }
+
+  function handleStartEdit(doc) {
+    setEditingId(doc.id);
+    setEditingName(doc.name);
+  }
+
+  function handleSaveEdit(id) {
+    if (!editingName.trim()) return;
+
+    const updatedName = editingName.trim();
+
+    // Update only the matching document's name without mutating state
+    setDocuments(
+      documents.map((doc) =>
+        doc.id === id ? { ...doc, name: updatedName } : doc
+      )
+    );
+
+    // Keep the preview box synced if this document is currently selected
+    if (selectedDoc && selectedDoc.id === id) {
+      setSelectedDoc({ ...selectedDoc, name: updatedName });
+    }
+
+    setEditingId(null);
+    setEditingName("");
   }
 
   return (
@@ -114,17 +155,37 @@ function App() {
 
       {!loading &&
         !error &&
-        filteredDocuments.map((document) => (
-          <DocumentCard
-            key={document.id}
-            id={document.id}
-            name={document.name}
-            type={document.type}
-            department={document.department}
-            onDelete={handleDeleteDocument}
-            onSelect={() => setSelectedDoc(document)}
-          />
-        ))}
+        filteredDocuments.map((document) =>
+          editingId === document.id ? (
+            <div key={document.id}>
+              <input
+                type="text"
+                value={editingName}
+                onChange={(e) => setEditingName(e.target.value)}
+              />
+              <button onClick={() => handleSaveEdit(document.id)}>Save</button>
+              <button
+                onClick={() => {
+                  setEditingId(null);
+                  setEditingName("");
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <DocumentCard
+              key={document.id}
+              id={document.id}
+              name={document.name}
+              type={document.type}
+              department={document.department}
+              onDelete={handleDeleteDocument}
+              onSelect={() => setSelectedDoc(document)}
+              onEdit={() => handleStartEdit(document)}
+            />
+          )
+        )}
 
       {!loading && !error && filteredDocuments.length === 0 && (
         <p>No documents found.</p>
@@ -172,13 +233,22 @@ function App() {
   );
 }
 
-function DocumentCard({ id, name, type, department, onDelete, onSelect }) {
+function DocumentCard({
+  id,
+  name,
+  type,
+  department,
+  onDelete,
+  onSelect,
+  onEdit,
+}) {
   return (
     <div>
       <h3>{name}</h3>
       <p>Type: {type}</p>
       <p>Department: {department}</p>
       <button onClick={onSelect}>View</button>
+      <button onClick={onEdit}>Edit</button>
       <button onClick={() => onDelete(id)}>Delete</button>
     </div>
   );
