@@ -1,4 +1,7 @@
 import { useState, useEffect } from "react";
+import DocumentCard from "./DocumentCard";
+import DocumentForm from "./DocumentForm";
+import useLocalStorage from "./useLocalStorage";
 
 const initialDocuments = [
   { id: 1, name: "Employee Handbook.pdf", type: "PDF", department: "HR" },
@@ -8,14 +11,12 @@ const initialDocuments = [
 ];
 
 function App() {
-  const [documents, setDocuments] = useState([]);
+  const [documents, setDocuments] = useLocalStorage("documents", []);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchText, setSearchText] = useState("");
   const [selectedDept, setSelectedDept] = useState("All");
-  const [docName, setDocName] = useState("");
-  const [docType, setDocType] = useState("PDF");
-  const [docDept, setDocDept] = useState("HR");
+  const [sortOrder, setSortOrder] = useState("default");
   const [selectedDoc, setSelectedDoc] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [editingName, setEditingName] = useState("");
@@ -24,11 +25,7 @@ function App() {
     async function loadDocuments() {
       try {
         await new Promise((resolve) => setTimeout(resolve, 1000));
-        const savedDocs = localStorage.getItem("documents");
-
-        if (savedDocs) {
-          setDocuments(JSON.parse(savedDocs));
-        } else {
+        if (documents.length === 0) {
           setDocuments(initialDocuments);
         }
       } catch (err) {
@@ -41,13 +38,6 @@ function App() {
     loadDocuments();
   }, []);
 
-  // Save updated documents to localStorage after initial loading finishes
-  useEffect(() => {
-    if (!loading) {
-      localStorage.setItem("documents", JSON.stringify(documents));
-    }
-  }, [documents, loading]);
-
   const filteredDocuments = documents.filter((doc) => {
     const matchesSearch = doc.name
       .toLowerCase()
@@ -57,34 +47,40 @@ function App() {
     return matchesSearch && matchesDept;
   });
 
-  function handleAddDocument(e) {
-    e.preventDefault();
-    // Normally in HTML, submitting a <form> causes the browser to
-    // reload the page (or send a browser form request).
-    // In a React single-page app, a full page reload would
-    // wipe out all your React useState data!
-    // e.preventDefault() tells the browser: "Don't do your default
-    // page-reload behavior for this submit event—let my JavaScript handle it instead."
+  // Copy before sorting so .sort() never mutates filteredDocuments or state
+  const visibleDocuments = [...filteredDocuments].sort((a, b) => {
+    if (sortOrder === "asc") {
+      return a.name.localeCompare(b.name);
+    }
+    if (sortOrder === "desc") {
+      return b.name.localeCompare(a.name);
+    }
+    return 0;
+  });
 
-    if (!docName.trim()) return;
+  function handleClearFilters() {
+    setSearchText("");
+    setSelectedDept("All");
+    setSortOrder("default");
+  }
 
-    //  if (!docName.trim()) return;
-    //  .trim()
-    //   removes leading/trailing spaces,
-    //   and ! means "if it IS empty" (not "if it's not available"). So if
-    //   the user typed nothing or only spaces ("   "),
-    //   docName.trim() is "", !"" is true, and return stops the function
-    //   early so you don't add a blank document.
+  function handleResetDefault() {
+    localStorage.removeItem("documents");
+    setDocuments(initialDocuments);
+    setSelectedDoc(null);
+    setEditingId(null);
+    setEditingName("");
+  }
 
+  function handleAddDocument({ name, type, department }) {
     const newDoc = {
       id: Date.now(),
-      name: docName.trim(),
-      type: docType,
-      department: docDept,
+      name,
+      type,
+      department,
     };
 
     setDocuments([...documents, newDoc]);
-    setDocName("");
   }
 
   function handleDeleteDocument(id) {
@@ -150,12 +146,35 @@ function App() {
         <option value="Engineering">Engineering</option>
       </select>
 
+      <select
+        value={sortOrder}
+        onChange={(e) => setSortOrder(e.target.value)}
+      >
+        <option value="default">Sort: Default</option>
+        <option value="asc">Name: A to Z</option>
+        <option value="desc">Name: Z to A</option>
+      </select>
+
+      <button type="button" onClick={handleClearFilters}>
+        Clear Filters
+      </button>
+
+      <button type="button" onClick={handleResetDefault}>
+        Reset to Default
+      </button>
+
+      {!loading && !error && (
+        <p>
+          Showing {visibleDocuments.length} of {documents.length} documents
+        </p>
+      )}
+
       {loading && <p>Loading documents...</p>}
       {error && <p>{error}</p>}
 
       {!loading &&
         !error &&
-        filteredDocuments.map((document) =>
+        visibleDocuments.map((document) =>
           editingId === document.id ? (
             <div key={document.id}>
               <input
@@ -187,7 +206,7 @@ function App() {
           )
         )}
 
-      {!loading && !error && filteredDocuments.length === 0 && (
+      {!loading && !error && visibleDocuments.length === 0 && (
         <p>No documents found.</p>
       )}
 
@@ -201,66 +220,9 @@ function App() {
         </div>
       )}
 
-      <form onSubmit={handleAddDocument}>
-        <input
-          type="text"
-          placeholder="New document name..."
-          value={docName}
-          onChange={(e) => setDocName(e.target.value)}
-        />
-
-        <select
-          value={docType}
-          onChange={(e) => setDocType(e.target.value)}
-        >
-          <option value="PDF">PDF</option>
-          <option value="Excel">Excel</option>
-          <option value="Word">Word</option>
-        </select>
-
-        <select
-          value={docDept}
-          onChange={(e) => setDocDept(e.target.value)}
-        >
-          <option value="HR">HR</option>
-          <option value="Finance">Finance</option>
-          <option value="Engineering">Engineering</option>
-        </select>
-
-        <button type="submit">Add Document</button>
-      </form>
+      <DocumentForm onAddDocument={handleAddDocument} />
     </div>
   );
 }
-
-function DocumentCard({
-  id,
-  name,
-  type,
-  department,
-  onDelete,
-  onSelect,
-  onEdit,
-}) {
-  return (
-    <div>
-      <h3>{name}</h3>
-      <p>Type: {type}</p>
-      <p>Department: {department}</p>
-      <button onClick={onSelect}>View</button>
-      <button onClick={onEdit}>Edit</button>
-      <button onClick={() => onDelete(id)}>Delete</button>
-    </div>
-  );
-}
-// function DocumentCard(props) {
-//   return (
-//     <div>
-//       <h3>{props.name}</h3>
-//       <p>{props.type}</p>               Also a way
-//       <p>{props.department}</p>
-//     </div>
-//   );
-// }
 
 export default App;
