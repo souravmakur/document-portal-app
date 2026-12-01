@@ -13,15 +13,22 @@ function App() {
   const [error, setError] = useState(null);
   const [searchText, setSearchText] = useState("");
   const [selectedDept, setSelectedDept] = useState("All");
-  const[docName , setDocName] = useState("");
-  const[docType , setDocType] = useState("PDF");
-  const[docDept, setDocDept] = useState("HR");
+  const [docName, setDocName] = useState("");
+  const [docType, setDocType] = useState("PDF");
+  const [docDept, setDocDept] = useState("HR");
+  const [selectedDoc, setSelectedDoc] = useState(null);
 
   useEffect(() => {
     async function loadDocuments() {
       try {
         await new Promise((resolve) => setTimeout(resolve, 1000));
-        setDocuments(initialDocuments);
+        const savedDocs = localStorage.getItem("documents");
+
+        if (savedDocs) {
+          setDocuments(JSON.parse(savedDocs));
+        } else {
+          setDocuments(initialDocuments);
+        }
       } catch (err) {
         setError("Failed to load documents.");
       } finally {
@@ -40,6 +47,46 @@ function App() {
       selectedDept === "All" || doc.department === selectedDept;
     return matchesSearch && matchesDept;
   });
+
+  function handleAddDocument(e) {
+    e.preventDefault();
+    // Normally in HTML, submitting a <form> causes the browser to
+    // reload the page (or send a browser form request).
+    // In a React single-page app, a full page reload would
+    // wipe out all your React useState data!
+    // e.preventDefault() tells the browser: "Don't do your default
+    // page-reload behavior for this submit event—let my JavaScript handle it instead."
+
+    if (!docName.trim()) return;
+
+    //  if (!docName.trim()) return;
+    //  .trim()
+    //   removes leading/trailing spaces,
+    //   and ! means "if it IS empty" (not "if it's not available"). So if
+    //   the user typed nothing or only spaces ("   "),
+    //   docName.trim() is "", !"" is true, and return stops the function
+    //   early so you don't add a blank document.
+
+    const newDoc = {
+      id: Date.now(),
+      name: docName.trim(),
+      type: docType,
+      department: docDept,
+    };
+
+    setDocuments([...documents, newDoc]);
+    setDocName("");
+  }
+
+  function handleDeleteDocument(id) {
+    // Keeps every document except the one matching the clicked id
+    setDocuments(documents.filter((doc) => doc.id !== id));
+
+    // If the deleted document is currently open in the preview box, close it
+    if (selectedDoc && selectedDoc.id === id) {
+      setSelectedDoc(null);
+    }
+  }
 
   return (
     <div>
@@ -70,14 +117,27 @@ function App() {
         filteredDocuments.map((document) => (
           <DocumentCard
             key={document.id}
+            id={document.id}
             name={document.name}
             type={document.type}
             department={document.department}
+            onDelete={handleDeleteDocument}
+            onSelect={() => setSelectedDoc(document)}
           />
         ))}
 
       {!loading && !error && filteredDocuments.length === 0 && (
         <p>No documents found.</p>
+      )}
+
+      {selectedDoc && (
+        <div>
+          <h2>Document Preview</h2>
+          <p>Name: {selectedDoc.name}</p>
+          <p>Type: {selectedDoc.type}</p>
+          <p>Department: {selectedDoc.department}</p>
+          <button onClick={() => setSelectedDoc(null)}>Close</button>
+        </div>
       )}
 
       <form onSubmit={handleAddDocument}>
@@ -112,12 +172,14 @@ function App() {
   );
 }
 
-function DocumentCard({ name, type, department }) {
+function DocumentCard({ id, name, type, department, onDelete, onSelect }) {
   return (
     <div>
       <h3>{name}</h3>
       <p>Type: {type}</p>
       <p>Department: {department}</p>
+      <button onClick={onSelect}>View</button>
+      <button onClick={() => onDelete(id)}>Delete</button>
     </div>
   );
 }
@@ -131,19 +193,4 @@ function DocumentCard({ name, type, department }) {
 //   );
 // }
 
-function handleAddDocument(e) {
-  e.preventDefault();
-
-  if(!docName.trim()) return;
-
-  const newDoc = {
-    id: Date.now(),
-    name: docName.trim(),
-    type: docType,
-    department: docDept,
-  };
-
-  setDocuments([...documents, newDoc]);
-  setDocName("");
-}
 export default App;
