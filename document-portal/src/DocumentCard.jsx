@@ -1,3 +1,4 @@
+
 function DocumentCard({
   id,
   name,
@@ -7,14 +8,39 @@ function DocumentCard({
   onSelect,
   onEdit,
 }) {
+  const fileIcon = type === "Excel" ? "X" : type === "Word" ? "W" : "PDF";
+
   return (
-    <div>
-      <h3>{name}</h3>
-      <p>Type: {type}</p>
-      <p>Department: {department}</p>
-      <button onClick={onSelect}>View</button>
-      <button onClick={onEdit}>Edit</button>
-      <button onClick={() => onDelete(id)}>Delete</button>
+    <div className="document-card">
+      <div className="card-top">
+        <div className={`file-icon ${type.toLowerCase()}`}>
+          {fileIcon}
+        </div>
+        <button className="more-button" title="Document actions">⋮</button>
+      </div>
+
+      <h3 className="document-name" title={name}>{name}</h3>
+
+      <div className="document-tags">
+        <span className={`tag department-tag ${department.toLowerCase()}`}>
+          {department}
+        </span>
+        <span className="tag">{type}</span>
+      </div>
+
+      <div className="card-actions">
+        <button className="btn-primary" onClick={onSelect}>
+          ◉ View
+        </button>
+
+        <button className="btn-outline" onClick={onEdit}>
+          ✎ Edit
+        </button>
+
+        <button className="btn-danger" onClick={() => onDelete(id)}>
+          ⌫ Delete
+        </button>
+      </div>
     </div>
   );
 }
