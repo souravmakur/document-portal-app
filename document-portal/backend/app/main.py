@@ -1,13 +1,15 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-
 from app.database import client
+from app.routes.documents import router as documents_router
 
 app = FastAPI(
-    title = "Document Portal API",
-    description= "Backend API for managing documents",
-    version = "1.0.0"
+    title = "Document Portal API",                      #FastAPI automatically generates API documentation using
+    description= "Backend API for managing documents",  #Swagger and OpenAPI. These parameters are for that.
+    version = "1.0.0"                                   #app = FastAPI() is also fine but does not add documentation.
 )
+
+app.include_router(documents_router)
 
 app.add_middleware(
     CORSMiddleware,

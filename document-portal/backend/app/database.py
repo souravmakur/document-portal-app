@@ -1,7 +1,9 @@
 import os
 from dotenv import load_dotenv
 from pymongo import MongoClient
+from gridfs import GridFSBucket
 
+fs = GridFSBucket(database)
 # Load environment variables
 load_dotenv()
 
